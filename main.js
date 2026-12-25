@@ -138,9 +138,21 @@ async function player(g){
         try{await navigator.clipboard.writeText(location.href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
-    let ready=false;
+    let ready=false, failed=false, lastChange=performance.now();
+    const bar=loading.querySelector('progress'),counter=loading.querySelector('#progress');
+    const show=(value,caption)=>{
+        if(ready||failed)return;
+        if(value>bar.value || value===0)lastChange=performance.now();
+        bar.value=value;
+        counter.textContent=caption+' '+Math.floor(value*100)+'%';
+    };
+    const watch=setInterval(()=>{
+        if(performance.now()-lastChange>12000)counter.textContent='网络较慢，仍在加载 '+Math.floor(bar.value*100)+'%';
+    },3000);
     const fail=()=>{
-        if(ready)return;
+        if(ready||failed)return;
+        failed=true;
+        clearInterval(watch);
         loading.innerHTML='<h2>游戏加载失败</h2><p>请使用支持 WebGL 2 的浏览器，并检查网络连接。</p><button class="retry">重新加载</button>';
         loading.querySelector('button').onclick=()=>location.reload();
     };
@@ -148,15 +160,24 @@ async function player(g){
     if(!document.fullscreenEnabled)expand.hidden=true;
     expand.onclick=()=>root.querySelector('.cabinet').requestFullscreen().catch(()=>toast('此浏览器暂不支持全屏'));
     const asset=(suffix)=>'build/Pocket.'+suffix+'?v='+release;
+    // Fetch only this title. Unity will claim the matching same-origin request.
+    if(g.pack){
+        const request=document.createElement('link');
+        request.rel='preload';
+        request.as='fetch';
+        request.crossOrigin='anonymous';
+        request.href=g.pack;
+        document.head.appendChild(request);
+    }
     const script=document.createElement('script');
     script.src=asset('loader.js');
     script.onerror=fail;
     script.onload=async()=>{
-        const bar=loading.querySelector('progress'),counter=loading.querySelector('#progress');
         let started=false,downloaded=false;
         function enter(){
-            if(!started || !downloaded || ready)return;
+            if(!started || !downloaded || ready || failed)return;
             ready=true;
+            clearInterval(watch);
             recent=[g.n,...recent.filter(n=>n!==g.n)].slice(0,50);
             keep('recent',recent);
             loading.remove();
@@ -164,8 +185,7 @@ async function player(g){
         }
         window.pocketReport = value=>{
             if(value<0){fail();return}
-            bar.value=.60+value*.4;
-            counter.textContent='准备游戏 '+Math.floor(bar.value*100)+'%';
+            show(.60+value*.4,value>.91?'进入关卡':'准备游戏');
             if(value>=1){downloaded=true;enter()}
         };
         try{
@@ -177,8 +197,7 @@ async function player(g){
                 autoSyncPersistentDataPath:true,
                 showBanner:(text,type)=>{if(type==='error') console.error(text);else console.warn(text)}
             },value=>{
-                bar.value=value*.6;
-                counter.textContent='加载中 '+Math.floor(value*60)+'%';
+                show(value*.6,'加载中');
             });
             started=true;
             enter();
