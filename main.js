@@ -1,0 +1,190 @@
+'use strict';
+const root = document.querySelector('#app');
+const activeNumber = Number(new URLSearchParams(location.search).get('game'));
+const activeGame = games.find(item => item.n === activeNumber);
+const icon = (kind) => `<svg class="icon" aria-hidden="true"><use href="#${kind}"/></svg>`;
+const digits = number => String(number).padStart(2,'0');
+const txt = value => String(value).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const link = game => '?game=' + game.n;
+const brand = '<a class="brand" href="./" aria-label="Bizza Play 试玩首页"><img src="mark.svg" alt="" width="43" height="43">Bizza <b>Play</b></a>';
+const recall = (key) => {
+    try{const a=JSON.parse(localStorage.getItem('bp.'+key));return Array.isArray(a)?a:[]}catch{return []}
+};
+function keep(key,values) {try{localStorage.setItem('bp.'+key,JSON.stringify(values))}catch{}}
+let favorites = new Set(recall('saved'));
+let recent = recall('recent');
+let toastTimer;
+function toast(message) {
+    const box=document.querySelector('#toast');
+    box.textContent=message;
+    box.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>box.classList.remove('show'),2100);
+}
+const star = game => `<button class="star" data-save="${game.n}" aria-label="收藏 ${txt(game.title)}" aria-pressed="${favorites.has(game.n)}">${icon('star')}</button>`;
+function favorite(id) {
+    const game=games.find(g=>g.n===id);
+    if (!game) return;
+    if(favorites.has(id)) favorites.delete(id);else favorites.add(id);
+    keep('saved',[...favorites]);
+    for(const button of root.querySelectorAll('[data-save="'+id+'"]'))button.setAttribute('aria-pressed',favorites.has(id));
+    toast((favorites.has(id)?'已收藏 ':'已取消收藏 ')+game.title);
+}
+function card(g, index){
+    return `<article class="card">
+      <a href="${link(g)}" aria-label="试玩 ${txt(g.title)}，参考 ${txt(g.name)}">
+        <div class="cover" style="background:${g.sky}"><img src="${g.art}" alt="" width="480" height="480" loading="${index<10?'eager':'lazy'}">
+          <span class="rank">#${digits(g.n)}</span><span class="jump">${icon('play')}</span>
+        </div>
+        <div class="info"><h3>${txt(g.title)}</h3><p>${txt(g.name)}</p></div>
+      </a>${star(g)}</article>`;
+}
+function library(){
+    const filterNames=['全部',...new Set(games.map(g=>g.category))];
+    const url=new URL(location.href);
+    const tags=[...filterNames,'已收藏','最近玩过'];
+    let category=tags.includes(url.searchParams.get('type'))?url.searchParams.get('type'):'全部';
+    const renderTag=(name,kind)=>`<button data-type="${name}" aria-pressed="${category===name}">${kind?icon(kind):''}${name}</button>`;
+    root.innerHTML=`<div class="library">
+      <header>${brand}
+        <label class="finder">${icon('search')}<input type="search" maxlength="64" placeholder="搜游戏、参考名或排名" aria-label="搜索游戏" autocomplete="off"></label>
+        <nav>${renderTag('最近玩过','clock')}${renderTag('已收藏','star')}</nav>
+      </header>
+      <section class="heading">
+        <div><p class="edition"><i></i> 12.14 – 12.20 &nbsp; / &nbsp; WEEKLY PICKS </p>
+        <h1>小游戏试玩厅<span class="amount">${games.length}</span></h1></div>
+        <button class="random">${icon('mix')}随机玩一个</button>
+      </section>
+      <nav class="filters" aria-label="游戏分类">${filterNames.map(f=>renderTag(f)).join('')}</nav>
+      <div class="summary" hidden></div>
+      <div class="grid"></div>
+      <footer><span>© Bizza Game</span><span>WebGL 试玩版 · 广告已模拟成功</span></footer>
+    </div>`;
+    const field=root.querySelector('input'),grid=root.querySelector('.grid'),summary=root.querySelector('.summary');
+    field.value=url.searchParams.get('q')||'';
+    let results=[];
+    function display(){
+        const phrase=field.value.trim().toLowerCase().replace(/^#/,'');
+        const byNumber=/^\d+$/.test(phrase);
+        results=games.filter(g=>(category==='全部'||category===g.category||(category==='已收藏'&&favorites.has(g.n))||(category==='最近玩过'&&recent.includes(g.n)))&&
+            (byNumber?g.n===Number(phrase):[g.name,g.title,g.guide,g.category].some(s=>s.toLowerCase().includes(phrase))));
+        if(category==='最近玩过')results.sort((a,b)=>recent.indexOf(a.n)-recent.indexOf(b.n));
+        for(const b of root.querySelectorAll('[data-type]'))b.setAttribute('aria-pressed',category===b.dataset.type);
+        grid.innerHTML=results.length?results.map(card).join(''):`<div class="empty"><h2>${phrase?'没有找到这款游戏':category==='已收藏'?'还没有收藏':'还没有试玩记录'}</h2><button data-clear>浏览全部</button></div>`;
+        summary.hidden=(!phrase&&filterNames.includes(category));
+        summary.textContent=(phrase?'搜索结果':category)+' · '+results.length+' 款';
+        if(category==='全部')url.searchParams.delete('type');else url.searchParams.set('type',category);
+        if(field.value.trim())url.searchParams.set('q',field.value.trim());else url.searchParams.delete('q');
+        if(url.href!==location.href)history.replaceState(null,'',url);
+    }
+    field.addEventListener('input',display);
+    root.addEventListener('click',event=>{
+        const b=event.target.closest('button');
+        if(b?.dataset.save){
+            favorite(Number(b.dataset.save));if(category==='已收藏')display();
+        }else if(b?.dataset.type || b?.hasAttribute('data-clear')){
+            category=b.dataset.type||'全部';
+            if(!b.dataset.type)field.value='';
+            display();
+            b.scrollIntoView({block:'nearest',inline:'nearest'});
+        }else if(b?.classList.contains('random')){
+            const set=results.length?results:games;
+            location.assign(link(set[Math.floor(Math.random()*set.length)]));
+        }
+    });
+    window.addEventListener('pageshow',event=>{
+        if(event.persisted){favorites=new Set(recall('saved'));recent=recall('recent');display()}
+    });
+    display();
+}
+async function player(g){
+    document.body.className='playpage';
+    document.title=g.title+' · Bizza Play';
+    const index=games.indexOf(g);
+    const related=[...games.slice(index+1),...games.slice(0,index)].slice(0,4);
+    const other=related[0];
+    const fromLibrary=(() => {
+        try{const u=new URL(document.referrer);return u.origin===location.origin && u.pathname===location.pathname && !u.searchParams.has('game')?u.href:null}catch{return null}
+    })();
+    const back=`<a class="back" href="${txt(fromLibrary||'./')}">${icon('back')}试玩厅</a>`;
+    const next=other?`<a href="${link(other)}" class="next">下一款${icon('right')}</a>`:'';
+    root.innerHTML=`<div class="playroom">
+      <aside class="intro">
+        ${brand}${back}
+        <div class="gamehead"><span class="number">#${digits(g.n)} · ${g.category}</span>
+          <h1>${txt(g.title)}</h1><p class="based">参考&nbsp; ${txt(g.name)}</p>
+          <p class="guide">${txt(g.guide)}</p>
+          <div class="tools">${star(g)}<button class="copy">${icon('link')}复制链接</button><button class="expand" aria-label="全屏">${icon('expand')}</button></div>
+        </div>
+        <small>网页测试版，广告默认成功</small>
+      </aside>
+      <div class="compact">${back}<strong>${txt(g.title)}</strong>${star(g)}${next}</div>
+      <div class="cabinet">
+        <div class="screen" style="--sky:${g.sky}">
+          <canvas id="game" width="720" height="1440" tabindex="0" aria-label="${txt(g.title)}"></canvas>
+          <div class="loading" role="status"><img src="${g.art}" alt="" width="128" height="128">
+            <h2>${txt(g.title)}</h2><p>${txt(g.guide)}</p>
+            <progress value="0" max="1"></progress><span id="progress">加载中</span>
+          </div>
+        </div>
+      </div>
+      <aside class="others"><div class="more"><h2>接着玩</h2>${next}</div>
+        ${related.map(r=>`<a class="mini" href="${link(r)}"><img src="${r.art}" width="76" height="76" alt=""><div><strong>${txt(r.title)}</strong><small>#${digits(r.n)}　${r.category}</small></div>${icon('right')}</a>`).join('')}
+      </aside>
+    </div>`;
+    for(const btn of root.querySelectorAll('[data-save]'))btn.onclick=()=>favorite(g.n);
+    for(const btn of root.querySelectorAll('.back'))if(fromLibrary)btn.onclick=event=>{event.preventDefault();history.back()};
+    root.querySelector('.copy').onclick=async()=>{
+        try{await navigator.clipboard.writeText(location.href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
+    };
+    const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
+    let ready=false;
+    const fail=()=>{
+        if(ready)return;
+        loading.innerHTML='<h2>游戏加载失败</h2><p>请使用支持 WebGL 2 的浏览器，并检查网络连接。</p><button class="retry">重新加载</button>';
+        loading.querySelector('button').onclick=()=>location.reload();
+    };
+    const expand=root.querySelector('.expand');
+    if(!document.fullscreenEnabled)expand.hidden=true;
+    expand.onclick=()=>root.querySelector('.cabinet').requestFullscreen().catch(()=>toast('此浏览器暂不支持全屏'));
+    const asset=(suffix)=>'build/Pocket.'+suffix+'?v='+release;
+    const script=document.createElement('script');
+    script.src=asset('loader.js');
+    script.onerror=fail;
+    script.onload=async()=>{
+        const bar=loading.querySelector('progress'),counter=loading.querySelector('#progress');
+        let started=false,downloaded=false;
+        function enter(){
+            if(!started || !downloaded || ready)return;
+            ready=true;
+            recent=[g.n,...recent.filter(n=>n!==g.n)].slice(0,50);
+            keep('recent',recent);
+            loading.remove();
+            canvas.focus({preventScroll:true});
+        }
+        window.pocketReport = value=>{
+            if(value<0){fail();return}
+            bar.value=.60+value*.4;
+            counter.textContent='准备游戏 '+Math.floor(bar.value*100)+'%';
+            if(value>=1){downloaded=true;enter()}
+        };
+        try{
+            await createUnityInstance(canvas,{
+                dataUrl:asset('data.unityweb'),frameworkUrl:asset('framework.js.unityweb'),codeUrl:asset('wasm.unityweb'),
+                streamingAssetsUrl:'StreamingAssets',companyName:'Bizza Game',productName:'Pocket Parade',productVersion:'0.1.0',
+                devicePixelRatio:Math.min(Math.max(1.65,devicePixelRatio||1),2.4,900/Math.max(1,screen.clientWidth)),
+                webglContextAttributes:{antialias:true},
+                autoSyncPersistentDataPath:true,
+                showBanner:(text,type)=>{if(type==='error') console.error(text);else console.warn(text)}
+            },value=>{
+                bar.value=value*.6;
+                counter.textContent='加载中 '+Math.floor(value*60)+'%';
+            });
+            started=true;
+            enter();
+        }catch(error){console.error(error);fail()}
+    };
+    document.head.appendChild(script);
+}
+if(activeGame)player(activeGame);else library();
+
