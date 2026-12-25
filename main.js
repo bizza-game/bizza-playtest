@@ -138,7 +138,7 @@ async function player(g){
         try{await navigator.clipboard.writeText(location.href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
-    let ready=false, failed=false, lastChange=performance.now();
+    let ready=false, failed=false, switching=false, watch, lastChange=performance.now();
     const bar=loading.querySelector('progress'),counter=loading.querySelector('#progress');
     const show=(value,caption)=>{
         if(ready||failed)return;
@@ -146,9 +146,10 @@ async function player(g){
         bar.value=value;
         counter.textContent=caption+' '+Math.floor(value*100)+'%';
     };
-    const watch=setInterval(()=>{
+    const monitor=()=>setInterval(()=>{
         if(performance.now()-lastChange>12000)counter.textContent='网络较慢，仍在加载 '+Math.floor(bar.value*100)+'%';
     },3000);
+    watch=monitor();
     const fail=()=>{
         if(ready||failed)return;
         failed=true;
@@ -178,14 +179,24 @@ async function player(g){
             if(!started || !downloaded || ready || failed)return;
             ready=true;
             clearInterval(watch);
-            recent=[g.n,...recent.filter(n=>n!==g.n)].slice(0,50);
-            keep('recent',recent);
+            if(!switching){
+                recent=[g.n,...recent.filter(n=>n!==g.n)].slice(0,50);
+                keep('recent',recent);
+            }
+            switching=false;
             loading.remove();
             canvas.focus({preventScroll:true});
         }
         window.pocketReport = value=>{
+            if(ready && value===0){
+                switching=true;
+                ready=false;
+                downloaded=false;
+                screen.append(loading);
+                watch=monitor();
+            }
             if(value<0){fail();return}
-            show(.60+value*.4,value>.91?'进入关卡':'准备游戏');
+            show(switching?value:.60+value*.4,switching?'加载下一关':value>.91?'进入关卡':'准备游戏');
             if(value>=1){downloaded=true;enter()}
         };
         try{
@@ -206,4 +217,3 @@ async function player(g){
     document.head.appendChild(script);
 }
 if(activeGame)player(activeGame);else library();
-
