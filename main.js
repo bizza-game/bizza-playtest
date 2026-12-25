@@ -5,8 +5,9 @@ const activeGame = games.find(item => item.n === activeNumber);
 const icon = (kind) => `<svg class="icon" aria-hidden="true"><use href="#${kind}"/></svg>`;
 const digits = number => String(number).padStart(2,'0');
 const txt = value => String(value).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
-const link = game => '?game=' + game.n;
-const brand = '<a class="brand" href="./" aria-label="Bizza Play 试玩首页"><img src="mark.svg" alt="" width="43" height="43">Bizza <b>Play</b></a>';
+const home = '?v=' + release;
+const link = game => '?game=' + game.n + '&v=' + release;
+const brand = '<a class="brand" href="'+home+'" aria-label="Bizza Play 试玩首页"><img src="mark.svg" alt="" width="43" height="43">Bizza <b>Play</b></a>';
 const recall = (key) => {
     try{const a=JSON.parse(localStorage.getItem('bp.'+key));return Array.isArray(a)?a:[]}catch{return []}
 };
@@ -106,7 +107,7 @@ async function player(g){
     const fromLibrary=(() => {
         try{const u=new URL(document.referrer);return u.origin===location.origin && u.pathname===location.pathname && !u.searchParams.has('game')?u.href:null}catch{return null}
     })();
-    const back=`<a class="back" href="${txt(fromLibrary||'./')}">${icon('back')}试玩厅</a>`;
+    const back=`<a class="back" href="${txt(fromLibrary||home)}">${icon('back')}试玩厅</a>`;
     const next=other?`<a href="${link(other)}" class="next">下一款${icon('right')}</a>`:'';
     root.innerHTML=`<div class="playroom">
       <aside class="intro">
@@ -135,7 +136,7 @@ async function player(g){
     for(const btn of root.querySelectorAll('[data-save]'))btn.onclick=()=>favorite(g.n);
     for(const btn of root.querySelectorAll('.back'))if(fromLibrary)btn.onclick=event=>{event.preventDefault();history.back()};
     root.querySelector('.copy').onclick=async()=>{
-        try{await navigator.clipboard.writeText(location.href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
+        try{await navigator.clipboard.writeText(new URL(link(g),location.href).href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
     let ready=false, failed=false, switching=false, watch, lastChange=performance.now();
