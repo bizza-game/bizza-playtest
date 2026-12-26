@@ -7,6 +7,36 @@ const digits = number => String(number).padStart(2,'0');
 const txt = value => String(value).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const home = '?v=' + release;
 const link = game => '?game=' + game.n + '&v=' + release;
+const scenes = {
+    3:[[5,"切断悬挂"],[9,"连续切割"],[150,"补料机关"]],
+    9:[[6,"外景录制"],[9,"补好鼓面"],[10,"双人演出"]],
+    12:[[174,"脉冲砖阵"],[210,"连续反弹"],[500,"终局挑战"]],
+    18:[[3,"松林路口"],[8,"秋岭车流"],[13,"雪地路口"]],
+    27:[[14,"月夜八音盒"],[17,"冬日邮局"],[18,"雪屋生火"],[20,"极光合影"]],
+    34:[[14,"码头吊装"],[21,"雪夜取暖"],[22,"辨认信使"],[23,"海岛求救"],[24,"飞艇减重"]],
+    47:[[2,"翻开大叶"],[3,"树桩暗门"],[4,"掀开桌布"],[5,"化石线索"]],
+    49:[[5,"花涡入口"],[12,"双出口"],[16,"双通道"]]
+};
+function sampleChoice(game) {
+    const list=scenes[game.n] || [];
+    const requested=new URLSearchParams(location.search).get('sample');
+    const pick=list.find(([level])=>String(level)===requested);
+    const start=pick ? pick[0] : 0;
+    const address=level=>link(game)+(level?'&sample='+level:'');
+    window.pocketSample=rank=>rank===game.n?start:0;
+    if(!list.length)return {menu:'',address:link(game),note:'',start};
+    const note=start?'试关不保存进度，可随时切回正常游玩。':'';
+    const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>第 ${level} 关 · ${txt(name)}</option>`).join('');
+    const menu=`<label class="quick${start?' testing':''}"><span>${start?'试关 '+start:'试关'} ▾</span>
+      <select aria-label="切换正常游玩和临时试关">
+        <option value="0">正常游玩 · 保留进度</option>
+        <optgroup label="直接试关 · 不保存进度">${options}</optgroup>
+      </select></label>`;
+    return {menu,address:address(start),note,start,change:evt=>{
+        const level=Number(evt.target.value);
+        if(level!==start && (!level || list.some(item=>item[0]===level)))location.replace(address(level));
+    }};
+}
 const brand = '<a class="brand" href="'+home+'" aria-label="Bizza Play 试玩首页"><img src="mark.svg" alt="" width="43" height="43">Bizza <b>Play</b></a>';
 const recall = (key) => {
     try{const a=JSON.parse(localStorage.getItem('bp.'+key));return Array.isArray(a)?a:[]}catch{return []}
@@ -99,6 +129,7 @@ function library(){
     display();
 }
 async function player(g){
+    const visit=sampleChoice(g);
     document.body.className='playpage';
     document.title=g.title+' · Bizza Play';
     const index=games.indexOf(g);
@@ -115,16 +146,16 @@ async function player(g){
         <div class="gamehead"><span class="number">#${digits(g.n)} · ${g.category}</span>
           <h1>${txt(g.title)}</h1><p class="based">参考&nbsp; ${txt(g.name)}</p>
           <p class="guide">${txt(g.guide)}</p>
-          <div class="tools">${star(g)}<button class="copy">${icon('link')}复制链接</button><button class="expand" aria-label="全屏">${icon('expand')}</button></div>
+          ${visit.menu}<div class="tools">${star(g)}<button class="copy">${icon('link')}复制链接</button><button class="expand" aria-label="全屏">${icon('expand')}</button></div>
         </div>
-        <small>网页测试版，广告默认成功</small>
+        <small>${visit.start?'临时试关，不保存进度。':'网页测试版，'}广告默认成功</small>
       </aside>
-      <div class="compact">${back}<strong>${txt(g.title)}</strong>${star(g)}${next}</div>
+      <div class="compact">${back}<strong>${txt(g.title)}</strong>${visit.menu}${star(g)}${next}</div>
       <div class="cabinet">
         <div class="screen" style="--sky:${g.sky}">
           <canvas id="game" width="720" height="1440" tabindex="0" aria-label="${txt(g.title)}"></canvas>
           <div class="loading" role="status"><img src="${g.art}" alt="" width="128" height="128">
-            <h2>${txt(g.title)}</h2><p>${txt(g.guide)}</p>
+            <h2>${txt(g.title)}</h2><p>${txt(visit.note+g.guide)}</p>
             <progress value="0" max="1"></progress><span id="progress">加载中</span>
           </div>
         </div>
@@ -134,9 +165,13 @@ async function player(g){
       </aside>
     </div>`;
     for(const btn of root.querySelectorAll('[data-save]'))btn.onclick=()=>favorite(g.n);
+    for(const pick of root.querySelectorAll('.quick select')){
+        pick.value=String(visit.start);
+        pick.onchange=visit.change;
+    }
     for(const btn of root.querySelectorAll('.back'))if(fromLibrary)btn.onclick=event=>{event.preventDefault();history.back()};
     root.querySelector('.copy').onclick=async()=>{
-        try{await navigator.clipboard.writeText(new URL(link(g),location.href).href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
+        try{await navigator.clipboard.writeText(new URL(visit.address,location.href).href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
     let ready=false, failed=false, switching=false, watch, lastChange=performance.now();
