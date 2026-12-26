@@ -10,15 +10,21 @@ const link = game => '?game=' + game.n + '&v=' + release;
 const scenes = {
     2:[[2,"奖励关"],[3,"骑行赛"],[4,"首领赛"],[17,"屋顶疾跑"]],
     3:[[5,"切断悬挂"],[9,"连续切割"],[150,"补料机关"]],
-    6:[[2,"帆船出港"],[9,"小船减重"],[13,"救两位泳者"],[57,"解救寄居蟹"],[58,"唤醒灯笼鱼"]],
+    5:[[2,"冰盘反弹"],[6,"坡道飞跃"],[33,"越过红障"],[75,"连续加速"]],
+    6:[[2,"帆船出港"],[7,"舷窗去雾"],[9,"小船减重"],[13,"救两位泳者"],[19,"解锁宝箱"],[23,"打开潮门"],[57,"解救寄居蟹"],[58,"唤醒灯笼鱼"]],
     8:[[11,"冰河分岔"],[16,"短桥换线"],[21,"连环冰桥"]],
     9:[[6,"外景录制"],[9,"补好鼓面"],[10,"双人演出"]],
     11:[[3,"珍珠漩涡"],[5,"护航鱼群"],[9,"猎手巡游"],[10,"皇冠深海"]],
     12:[[174,"脉冲砖阵"],[210,"连续反弹"],[500,"终局挑战"]],
+    13:[[2,"泡泡刷洗"],[5,"检查鱼鳍"],[6,"泻湖野餐"],[8,"新制服"]],
     15:[[10,"挂接车厢"],[37,"海关透镜"],[57,"红轮调试"],[62,"雾镜清洁"],[67,"装配齿轮"],[72,"双轮联动"]],
+    17:[[2,"清理脸上冰霜"],[4,"护理熊耳"],[7,"暖心餐"]],
     18:[[3,"松林路口"],[8,"秋岭车流"],[13,"雪地路口"]],
     19:[[7,"装甲追兵"],[9,"路上补给"],[20,"进阶突围"]],
+    21:[[2,"羽毛护理"],[6,"夜航"],[7,"星光礼服"]],
     23:[[4,"棱镜布阵"],[11,"十波守城"]],
+    24:[[3,"风沙沐浴"],[5,"清洁牙齿"],[7,"裁缝铺"]],
+    26:[[2,"风暴救援"],[4,"打捞与灯塔"],[6,"空邮配送"],[8,"天空巡游"]],
     27:[[14,"月夜八音盒"],[17,"冬日邮局"],[18,"雪屋生火"],[20,"极光合影"],[21,"红熊猫温泉"]],
     28:[[7,"洗净水槽"],[8,"玻璃清洁"],[16,"哄睡小兔"],[17,"吹干绒毛"],[18,"宠物自助餐"]],
     29:[[3,"步数预览"],[9,"双蛙滑行"],[13,"转向提示"]],
@@ -29,8 +35,11 @@ const scenes = {
     35:[[3,"毛衣与蛛网"],[6,"团聚之夜"]],
     36:[[4,"星空望远镜"],[7,"咖啡机"],[8,"修复鱼缸"],[9,"球队吉祥物"],[10,"轮滑鞋"],[11,"雪山冷风机"],[12,"海滨修车铺"]],
     37:[[29,"精细刀口"],[198,"双盘挑战"]],
+    39:[[2,"绘线保护"],[3,"水道接通"],[6,"割绳解救"],[8,"甲虫巡逻"],[9,"射程强化"],[16,"潮池"],[24,"泡泡浴"],[40,"月兔归巢"],[52,"解救海豹"],[56,"解救小鸡"],[152,"水果合并"],[294,"浣熊采果"]],
+    44:[[2,"森林双宝"],[4,"玫瑰遗物"],[6,"守卫追击"]],
     46:[[8,"抽屉藏礼"],[9,"魔镜掉落"],[14,"婚礼试装"]],
     47:[[2,"翻开大叶"],[3,"树桩暗门"],[4,"掀开桌布"],[5,"化石线索"]],
+    48:[[5,"返场订单"],[9,"定制甜点"],[13,"节庆饼干"],[16,"接待顾客"]],
     49:[[5,"花涡入口"],[12,"双出口"],[16,"双通道"]],
     50:[[16,"跃台快线"],[17,"交替锯轨"],[18,"跨越双门"],[19,"长短跳"],[20,"镜像换道"]]
 };
@@ -43,7 +52,8 @@ function sampleChoice(game) {
     window.pocketSample=rank=>rank===game.n?start:0;
     if(!list.length)return {menu:'',address:link(game),note:'',start};
     const note=start?'试关不保存进度，可随时切回正常游玩。':'';
-    const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>第 ${level} 关 · ${txt(name)}</option>`).join('');
+    const unit=game.n===5?'杯':game.n===48?'单':(game.n===26||game.n===13||game.n===17||game.n===21)?'章':'关';
+    const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>第 ${level} ${unit} · ${txt(name)}</option>`).join('');
     const menu=`<label class="quick${start?' testing':''}"><span>${start?'试关 '+start:'试关'} ▾</span>
       <select aria-label="切换正常游玩和临时试关">
         <option value="0">正常游玩 · 保留进度</option>
@@ -95,7 +105,7 @@ function library(){
     const renderTag=(name,kind)=>`<button data-type="${name}" aria-pressed="${category===name}">${kind?icon(kind):''}${name}</button>`;
     root.innerHTML=`<div class="library">
       <header>${brand}
-        <label class="finder">${icon('search')}<input type="search" maxlength="64" placeholder="搜游戏、参考名或排名" aria-label="搜索游戏" autocomplete="off"></label>
+        <label class="finder">${icon('search')}<input type="search" maxlength="64" placeholder="搜游戏、关卡或排名" aria-label="搜索游戏" autocomplete="off"></label>
         <nav>${renderTag('最近玩过','clock')}${renderTag('已收藏','star')}</nav>
       </header>
       <section class="heading">
@@ -115,7 +125,7 @@ function library(){
         const phrase=field.value.trim().toLowerCase().replace(/^#/,'');
         const byNumber=/^\d+$/.test(phrase);
         results=games.filter(g=>(category==='全部'||category===g.category||(category==='已收藏'&&favorites.has(g.n))||(category==='最近玩过'&&recent.includes(g.n)))&&
-            (byNumber?g.n===Number(phrase):[g.name,g.title,g.guide,g.category].some(s=>s.toLowerCase().includes(phrase))));
+            (byNumber?g.n===Number(phrase):[g.name,g.title,g.guide,g.category,...(scenes[g.n]||[]).map(item=>item[1])].some(s=>s.toLowerCase().includes(phrase))));
         if(category==='最近玩过')results.sort((a,b)=>recent.indexOf(a.n)-recent.indexOf(b.n));
         for(const b of root.querySelectorAll('[data-type]'))b.setAttribute('aria-pressed',category===b.dataset.type);
         grid.innerHTML=results.length?results.map(card).join(''):`<div class="empty"><h2>${phrase?'没有找到这款游戏':category==='已收藏'?'还没有收藏':'还没有试玩记录'}</h2><button data-clear>浏览全部</button></div>`;
