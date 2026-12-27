@@ -40,6 +40,11 @@ header nav{gap:24px}header nav button[aria-pressed=true],header nav button:hover
 .jump{right:12px;bottom:12px;background:#ffd755;height:40px;width:40px;border-radius:50%;box-shadow:0 3px 0 #65480352;transition:transform .15s}
 .info{padding:13px 9px 10px}.info h3,.mini strong{font:650 clamp(18px,1.6vw,23px)/1.15 Kite,system-ui}
 .info p{font-size:13px;margin-top:6px;line-height:1.45;color:#65677f;overflow-wrap:anywhere}
+.jumps{border-top:1px solid var(--line);padding:4px 0;max-height:190px;overflow:auto;scrollbar-width:thin}
+.jumps a{display:flex;align-items:center;gap:7px;min-height:44px;padding:6px 7px;border-radius:12px;font-size:14px;color:var(--purple);font-weight:600}
+.jumps b{color:var(--purple);background:#eeebff;border-radius:7px;font:650 14px/1.1 Kite,sans-serif;min-width:26px;text-align:center;padding:5px 4px}
+.jumps span{flex:1;overflow-wrap:anywhere}.jumps .icon{height:16px;width:16px}
+.jumps a:hover,.jumps a:focus-visible{background:#f5f4ff;outline-offset:-3px}
 .summary{font-size:15px;font-weight:600;margin:-4px 0 20px;color:var(--muted)}
 .empty{grid-column:1/-1;text-align:center;margin:auto}.empty button{margin:20px auto}
 footer{margin:52px 0 0;justify-content:space-between;padding:24px 0 34px;border-top:1px solid var(--line);color:#73748b;font-size:13px}
