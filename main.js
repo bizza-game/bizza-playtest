@@ -206,7 +206,16 @@ async function player(g){
         </div>
         <small>${visit.start?'临时试关，不保存进度。':'网页测试版，'}广告默认成功</small>
       </aside>
-      <div class="compact">${back}<strong>${txt(g.title)}</strong>${visit.menu}${star(g)}${next}</div>
+      <div class="compact">${back}<button class="how" aria-haspopup="dialog" aria-controls="tips" aria-label="查看${txt(g.title)}的玩法" disabled><strong>${txt(g.title)}</strong><span aria-hidden="true">?</span></button>${visit.menu}${star(g)}${next}</div>
+      <dialog id="tips" aria-labelledby="tips-title" aria-describedby="tips-detail">
+        <div class="tips-head"><img src="${txt(g.art)}" alt="" width="76" height="76">
+          <div><span>#${digits(g.n)} · ${txt(g.category)}</span><h2 id="tips-title">${txt(g.title)}</h2></div>
+        </div>
+        <h3>怎么玩</h3>
+        <p id="tips-detail">${txt(g.guide)}</p>
+        <p class="tips-note">${visit.start?'当前为临时试关，不保存进度。':'按游戏规则保存进度。'}广告默认成功。</p>
+        <form method="dialog"><button autofocus>返回游戏</button></form>
+      </dialog>
       <div class="cabinet">
         <div class="screen" style="--sky:${g.sky}">
           <canvas id="game" width="720" height="1440" tabindex="0" aria-label="${txt(g.title)}"></canvas>
@@ -231,6 +240,16 @@ async function player(g){
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
     let ready=false, failed=false, switching=false, watch, lastChange=performance.now();
+    const how=root.querySelector('.how'), tips=root.querySelector('#tips');
+    how.onclick=()=>{
+      if(!ready||tips.open||!window.pocketGuide?.(1))return;
+      try{ tips.showModal() }
+      catch{ window.pocketGuide(0); toast('请在加载画面查看玩法'); }
+    };
+    tips.onclose=()=>{
+      window.pocketGuide?.(0);
+      canvas.focus({preventScroll:true});
+    };
     const bar=loading.querySelector('progress'),counter=loading.querySelector('#progress');
     const show=(value,caption)=>{
         if(ready||failed)return;
@@ -270,6 +289,7 @@ async function player(g){
         function enter(){
             if(!started || !downloaded || ready || failed)return;
             ready=true;
+            how.disabled=typeof window.pocketGuide!=='function'||typeof tips.showModal!=='function';
             clearInterval(watch);
             if(!switching){
                 recent=[g.n,...recent.filter(n=>n!==g.n)].slice(0,50);
@@ -283,6 +303,7 @@ async function player(g){
             if(ready && value===0){
                 switching=true;
                 ready=false;
+                how.disabled=true;
                 downloaded=false;
                 screen.append(loading);
                 watch=monitor();
