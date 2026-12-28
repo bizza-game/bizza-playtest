@@ -94,7 +94,17 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
 @media(min-width:881px) and (max-height:739px){.intro .brand{margin-bottom:18px}.intro h1{font-size:32px}.gamehead{margin-top:16px}.guide{font-size:15px;line-height:1.65;margin:16px 0}.tools{margin-bottom:14px}}
 @media(max-width:400px){.compact:has(.quick){gap:6px;padding-left:9px;padding-right:9px}.compact:has(.quick) strong{font-size:16px}}
 .compact .how{flex:0 1 auto;display:flex;align-items:center;gap:6px;min-width:22px;height:42px;width:auto;margin:0;background:transparent;color:white}
-.compact .how strong{min-width:0}
+.compact .how strong{min-width:0;white-space:normal;overflow:visible;text-wrap:balance;line-height:1.08}
+.compact .back,.compact .next{height:40px;justify-content:center}
+@media(max-width:410px){
+  .compact:has(.quick){gap:4px;padding:0 5px}
+  .compact .how{gap:4px}
+  .compact .quick span{padding:0 5px}
+}
+@media(max-width:385px){
+  .compact .back,.compact .next{flex-direction:column;gap:1px;line-height:16px}
+  .compact .next{flex-direction:column-reverse}
+}
 .how span{display:grid;place-items:center;flex:none;width:19px;height:19px;color:#f7f7ff;border:1.6px solid #aaaee1;border-radius:50%;font:700 13px/1 system-ui,sans-serif}
 .how:disabled{cursor:default}.how:disabled span{visibility:hidden}
 #tips{margin:auto;width:min(356px,calc(100vw - 28px));max-height:calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:22px 20px 19px;color:var(--ink);border:0;border-radius:24px;box-shadow:0 12px 44px #080c2252;overscroll-behavior:contain}
