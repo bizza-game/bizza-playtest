@@ -102,8 +102,8 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
   .compact .quick span{padding:0 5px}
 }
 @media(max-width:385px){
-  .compact .back,.compact .next{flex-direction:column;gap:1px;line-height:16px}
-  .compact .next{flex-direction:column-reverse}
+  .compact .back,.compact .next{width:37px;gap:0;font-size:0;border-radius:11px;background:#ffffff0d}
+  .compact .how strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 }
 .how span{display:grid;place-items:center;flex:none;width:19px;height:19px;color:#f7f7ff;border:1.6px solid #aaaee1;border-radius:50%;font:700 13px/1 system-ui,sans-serif}
 .how:disabled{cursor:default}.how:disabled span{visibility:hidden}
@@ -125,5 +125,5 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
  #tips-detail{line-height:1.6}
  .tips-note{margin:10px 0 14px}
 }
-@media(max-width:359px){.compact:has(.quick) .how{gap:3px}.compact .back,.compact .next{font-size:12px}.compact:has(.quick) .how strong{font-size:15px}}
+@media(max-width:359px){.compact:has(.quick) .how{gap:3px}.compact:has(.quick) .how strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
