@@ -67,39 +67,53 @@ function sampleChoice(game) {
     window.pocketSample=rank=>rank===game.n?start:0;
     if(!list.length)return {menu:'',address:link(game),note:'',start};
     const note=start?'试关不保存进度，可随时切回正常游玩。':'';
-    const unit=game.n===9?'期':game.n===15?'票':game.n===5?'杯':game.n===48?'单':(game.n===26||game.n===13||game.n===17||game.n===21)?'章':'关';
-    const mode=game.n===1||game.n===14||game.n===25||game.n===40;
-    const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>${mode?'体验':'第 '+level+' '+unit} · ${txt(name)}</option>`).join('');
-    const menu=`<label class="quick${start?' testing':''}"><span>${start?'试关 '+start:'试关'} ▾</span>
+    const section={
+        5:'杯赛',6:'案件',9:'节目',12:'轨道',13:'诊疗',15:'故事',17:'救援',20:'配方',
+        21:'飞行',24:'车票',26:'航班',28:'故事',29:'池塘',30:'日志',31:'折纸',
+        33:'图册',35:'章节',36:'维修',43:'航线',46:'案件',47:'路线',48:'案件'
+    }[game.n];
+    const juiceRoute=level=>game.n===39&&(level===23||level===30);
+    const caption=(level,station=false,juice=juiceRoute(level))=>{
+        if(station)return '车站 '+level;
+        if(game.n===39)return (juice?'果汁 ':'郊游 ')+level;
+        if(section)return section+' '+level;
+        return (game.n===25||presetEntry(game.n,level)?'体验 ':'试关 ')+level;
+    };
+    const badge=(level,station,juice)=>game.n===25
+        ? list.find(([id])=>id===level)?.[1] || '试关中'
+        : caption(level,station,juice);
+    const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>${caption(level)} · ${txt(name)}</option>`).join('');
+    const menu=`<label class="quick${start?' testing':''}"><span>${start?txt(badge(start)):'试关'} ▾</span>
       <select aria-label="切换正常游玩和临时试关">
         <option value="0">正常游玩 · 保留进度</option>
         <optgroup label="直接试关 · 不保存进度">${options}</optgroup>
       </select></label>`;
     let current=start;
-  const sync=(level,invitation)=>{
+  const sync=(level,invitation,station=false)=>{
     if (!start) return;
     // Special entrances can seed a different challenge at the same number.
     const pearl=game.n===25?pearlTrial(invitation):0;
     if (pearl) level=pearl;
     const special=(game.n===25&&!pearl)||presetEntry(game.n,level);
     const juice=game.n===39&&invitation==='Sort the juice and fill each order.';
-    const juiceEntry=game.n===39&&(level===23||level===30);
-    const listed=(level===start||!special) && juice===juiceEntry && list.some(([id])=>id===level);
+    const listed=!station && (level===start||!special) && juice===juiceRoute(level) && list.some(([id])=>id===level);
+    // A board reached from an in-game menu may not have its own public link.
+    const display=!listed && special && !section ? '试关中' : badge(level,station,juice);
     current=listed?level:-1;
     for (const quick of root.querySelectorAll('.quick')) {
       const pick=quick.querySelector('select');
       pick.querySelector('option[data-live]')?.remove();
       if(!listed){
-        const extra=new Option('临时试关中 · 选择其他入口','-1');
+        const extra=new Option(station?'车站任务 · 第 '+level+' 票':display+' · 仅能复制原入口','-1');
         extra.disabled=true;
         extra.dataset.live='';
         pick.add(extra,0);
       }
       pick.value=String(current);
-      quick.querySelector('span').textContent=listed?'试关 '+level+' ▾':'试关中 ▾';
+      quick.querySelector('span').textContent=display+' ▾';
     }
   };
-  return {menu,get address(){return address(current>0?current:start)},note,start,sync,change:evt=>{
+  return {menu,get address(){return address(current>0?current:start)},get originalOnly(){return current<0},note,start,sync,change:evt=>{
         const level=Number(evt.target.value);
         if(level!==current && (!level || list.some(item=>item[0]===level)))location.replace(address(level));
     }};
@@ -411,7 +425,7 @@ function chapterGuide(g, start) {
       "500": "点 Fireball 后从中路发射，让火焰清掉主体。再照顾下方三组小图案与两侧的砖堆，银色钢轨不算目标。"
     },
     "13": {
-      "1": "沿珍珠贝向上滑，把小家伙放回海里。再从托盘拿起夹子，移走罐头。点 Album 翻图册，Skip level 只解锁下一关。",
+      "1": "从贝壳中央的珠扣向上滑，取出小家伙。再从托盘拿起夹子，移走罐头。点 Album 翻图册，Skip level 只解锁下一关。",
       "2": "沿金色拉链向下滑，拉开后再开始清洗。",
       "3": "来回擦掉脸上的沙子。用小圆环对准珍珠后按一下，换滴管时先放到标记处，再点滴管挤出一滴。",
       "4": "点嘴巴拉近视角，再用托盘里的工具护理牙齿。",
@@ -443,7 +457,7 @@ function chapterGuide(g, start) {
       "30": "按星星和小鱼两种图案分拣罐子，拖到相同图案的篮子上松手。"
     },
     "14": {
-      "1": "在 Tides 左右滑动设定洋流，点 Practice 练习。细针进入绿色区域时按下 Shoot，下方箭头表示摆动方向。点 Exit 回到正式挑战，练习不计纪录。",
+      "1": "在 Tides 左右滑动设定洋流，点 Practice 开始练习。细针进入绿色区域时按 Shoot，下方箭头表示摆动方向。点 Exit 回到正式挑战，练习不计纪录。",
       "2": "棱彩尾迹已经装备。细针进入绿色区域时按下 Shoot。即使瞄准中心，水流也可能使飞镖偏转。点 Trails 更换尾迹。"
     },
     "15": {
@@ -584,7 +598,7 @@ function chapterGuide(g, start) {
       "14": "左边负责打包，右边负责直播。先拿布送到打包台，等礼盒做好再搬到直播间。站在销售区收取货款。"
     },
     "17": {
-      "1": "从雪橇上向山坡上方滑，开始救援。",
+      "1": "从雪橇中间向上滑，把幼崽拉上坡。点 Clue 查看提示，点 Album 翻救援图册。",
       "2": "在两侧脸颊的果酱上来回擦。等两边都干净，再使用下一件工具。",
       "3": "拉住外套上的拉链往下滑，脱掉外套再洗澡。",
       "4": "先把软头枕垫到小熊头下，再清理耳朵。",
@@ -864,7 +878,7 @@ function chapterGuide(g, start) {
       "26": "把喷雾拖到 Ember 的毛上，在浅绿色圈里松手，准备参加舞会。"
     },
     "29": {
-      "1": "先向右划再松手，青蛙会滑到墙边。斜着划时以移动较多的方向为准，正对角线算上下。第一池不扣步数。",
+      "1": "先向右划再松手，青蛙会一直滑到墙边。斜划时按移动较多的方向滑行。涂满所有格子即可过关，第一池不扣步数。点 Map 换池塘。",
       "3": "先向右滑，再向下、向左。每滑过一格算一步，16 步内涂满得三星。步数用完可点 Free 补满一次，或点 Retry 重来。",
       "9": "先向下、再向左，沿着墙边往上走。青蛙滑到墙才停，先看看下一次转弯能不能进到没涂过的那条路。",
       "13": "开头可以向右、向下、向左，接着往上绕。拿不准下一次转向时点 Hint，看金色箭头。",
@@ -965,7 +979,7 @@ function chapterGuide(g, start) {
       "34": "卡片位置会变化，按图案和用途配对。可以先点要完成的任务，再点对应工具。每页五对，连过三页。"
     },
     "33": {
-      "1": "从莲花中央的蓝色圆扣向上滑，松手打开花瓣。用夹子取走湿叶，剪断藤蔓，再把刺球一颗颗取下。",
+      "1": "从莲花中央的蓝色圆扣向上滑，松手打开花瓣。用夹子取走湿叶，剪断藤蔓，再把刺球一颗颗取下。点 Book 查看章节。",
       "2": "先擦掉脸上的青苔，按一下泵头，把凝胶抹到两边脸颊。开环扣时按住，等进度走满后继续向上滑再松手。",
       "3": "向下拉开雨披的拉链，点一下冲走旧泡沫。修剪器要双击启动，清凉凝胶要按住打开。",
       "4": "垫好小枕头，再把工具拖到贝壳扣上。用护理膏时在目标上左右晃动，吹风机要先按住预热。",
@@ -1140,7 +1154,7 @@ function chapterGuide(g, start) {
       "221": "先从两侧派出十名炮手，解冻中间的船坞，再从中路出击。",
       "224": "留意金色标志，按颜色逐波清理虫群。给下一波留出炮位。",
       "236": "等熔岩移开再派炮手。碰到熔岩会让炮手暂时无法发射。",
-      "294": "点浣熊出发，沿途只能采相同颜色的果子。先确认前面的果子，再决定让谁出发。",
+      "294": "先看浣熊朝向和身上的果实标记。点它沿直线出发，只能采同色果实。上方数字统计离场的浣熊，全部出去才算过关。",
       "384": "点前排炮手攻击同色虫群。三座船坞会补上空位，留意新出现的颜色。",
       "398": "点和前方虫群同色的炮手出发。炮位紧张时可以先用 Slow 放慢节奏，或用 Extra bay 加一个炮位。"
     },
@@ -1319,7 +1333,7 @@ function pearlTrial(invitation) {
     case 'Merge equal numbers to make 32.': return 2;
     case 'Merge equal numbers to make 64.': return 3;
     case 'Test both valves. Then revive.': return 4;
-    case 'Endless. Keep both valves clear.': return 5;
+    case 'Drop or flick. Merge equal numbers.': return 5;
     default: return 0;
   }
 }
@@ -1342,9 +1356,37 @@ function presetEntry(rank, level) {
     default: return false;
   }
 }
+const stationTips = {
+  'Tap the clues shown on the cards.': '先看下方的三张线索卡，再到货架上点对应的物品。卡片换新后继续找。',
+  'Tap the items on the cards.': '按下方线索在货架上找物品，点中后留意下一张卡。',
+  'Drag a gear onto each broken item.': '把齿轮拖到损坏的物品上，对准维修位置再松手。',
+  'Drag the items on the cards to the owl.': '看下方的清单，把需要的物品从货架拖给猫头鹰。',
+  'Drag each card to its matching shelf.': '看准货架标记，再把下方的物品卡拖回对应位置。',
+  'Drag parts to matching badges.': '先对照徽章，再把零件拖到标记相同的地方。',
+  'Drag the lens over a parcel. Tap inside.': '将放大镜拖到包裹上，点镜片内的目标，再点报告登记。',
+  'Drag the roller across the furry floor.': '用滚筒扫过地上的毛。把收拢的毛团拖进篮子。',
+  'Drop the ball of fur into the basket.': '把毛团拖进篮子，松手后继续清理地面。',
+  'Drag the blue spray bottle to the mirror.': '把蓝色喷壶拖到镜子上，再用布擦干净。',
+  'Bring the cloth to the dirty mirror.': '把布拖到镜子上，来回擦过每一块污迹。',
+  'Give the cat the item in the mirror.': '看镜子里的提示，选出对应物品拖给猫。',
+  'Fit the brass gear on the unlit lamp.': '找出没亮的灯，把铜齿轮对准灯座装上。',
+  'Turn the red wheel along the arrow.': '按住红色转轮，沿箭头方向转动。',
+  'Turn the blue wheel along the arrow.': '按住蓝色转轮，沿箭头方向转动。',
+  'Drag the gear into the empty socket.': '把齿轮拖到空槽，装好后看箭头方向。',
+  'Hold the green button for 1.5 seconds.': '按住绿色按钮 1.5 秒，等进度走满再松手。',
+  'Rub the cloth across the whole mirror.': '用布擦遍整面镜子，注意四角。',
+  'Give the cat the gift in the mirror.': '照镜中图案选出礼物，再把它交给猫。',
+  'Drag the spray bottle to the mirror.': '拿起喷壶，拖到镜子上。',
+  'Turn the fitted gear along the arrow.': '按住刚装好的齿轮，沿箭头方向转动。'
+};
+
 // The map and juice stand in 39 share level numbers. The invitation belongs
 // to the active board, even after a selection made inside the game.
-function playingGuide(g, level, invitation, sample) {
+function playingGuide(g, level, invitation, sample, station=false) {
+  if (g.n===15 && station) {
+    const step=stationTips[invitation] || '看下方的任务卡和高亮位置，按当前提示操作。';
+    return '车站任务 · 第 '+level+' 票。'+step+'点 Tickets 可以翻看车票。';
+  }
   if (g.n===25) return chapterGuide(g,pearlTrial(invitation)||sample);
   if (sample!==level && presetEntry(g.n, level)) return g.guide;
   if (g.n===39) {
@@ -1399,7 +1441,7 @@ async function player(g){
         <div class="gamehead"><span class="number">#${digits(g.n)} · ${g.category}</span>
           <h1>${txt(g.title)}</h1><p class="based">参考&nbsp; ${txt(g.name)}</p>
           <p class="guide">${txt(guide)}</p>
-          ${visit.menu}<div class="tools">${star(g)}<button class="copy">${icon('link')}复制链接</button><button class="expand" aria-label="全屏">${icon('expand')}</button></div>
+          ${visit.menu}<div class="tools">${star(g)}<button class="copy">${icon('link')}<span>复制链接</span></button><button class="expand" aria-label="全屏">${icon('expand')}</button></div>
         </div>
         <small>${visit.start?'临时试关，不保存进度。':'网页测试版，'}广告默认成功</small>
       </aside>
@@ -1433,14 +1475,16 @@ async function player(g){
     }
     for(const btn of root.querySelectorAll('.back'))if(fromLibrary)btn.onclick=event=>{event.preventDefault();history.back()};
     root.querySelector('.copy').onclick=async()=>{
-        try{await navigator.clipboard.writeText(new URL(visit.address,location.href).href);toast('试玩链接已复制')}catch{toast('可直接复制浏览器地址')}
+        const copied=visit.originalOnly?'已复制原试关入口，不包含当前进度':'试玩链接已复制';
+    try{await navigator.clipboard.writeText(new URL(visit.address,location.href).href);toast(copied)}catch{toast('可直接复制浏览器地址')}
     };
     const screen=root.querySelector('.screen'), canvas=root.querySelector('canvas'), loading=root.querySelector('.loading');
     let ready=false, failed=false, switching=false, watch, lastChange=performance.now();
     const how=root.querySelector('.how'), tips=root.querySelector('#tips');
-    window.pocketRound=(level,invitation)=>{
-      const nextGuide=playingGuide(g,level,invitation,visit.start);
-      visit.sync?.(level,invitation);
+    window.pocketRound=(level,invitation,station=false)=>{
+      const nextGuide=playingGuide(g,level,invitation,visit.start,station);
+      visit.sync?.(level,invitation,station);
+    root.querySelector('.copy span').textContent=visit.originalOnly?'复制原入口':'复制链接';
       root.querySelector('.intro .guide').textContent=nextGuide;
       tips.querySelector('#tips-detail').textContent=nextGuide;
       loading.querySelector('p').textContent=visit.note+nextGuide;
