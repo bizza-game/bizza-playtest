@@ -126,4 +126,5 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
  .tips-note{margin:10px 0 14px}
 }
 @media(max-width:359px){.compact:has(.quick) .how{gap:3px}.compact:has(.quick) .how strong{font-size:15px}}
+@media(max-width:299px){.compact:has(.quick){gap:2px;padding-inline:3px}.compact:has(.quick) .how{gap:2px}.compact:has(.quick) .how strong{font-size:14px}.compact .quick span{padding-inline:4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
