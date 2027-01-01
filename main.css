@@ -126,5 +126,19 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
  .tips-note{margin:10px 0 14px}
 }
 @media(max-width:359px){.compact:has(.quick) .how{gap:3px}.compact:has(.quick) .how strong{font-size:15px}}
-@media(max-width:299px){.compact:has(.quick){gap:2px;padding-inline:3px}.compact:has(.quick) .how{gap:2px}.compact:has(.quick) .how strong{font-size:14px}.compact .quick span{padding-inline:4px}}
+@media(max-width:319px){
+  .compact:has(.quick){gap:3px;padding-inline:3px}
+  .compact:has(.quick) .how{gap:2px}
+  .compact:has(.quick) .how strong{font-size:14px}
+  .compact:has(.quick) :is(.back,.next){width:33px}
+  .compact .quick span{padding-inline:4px}
+}
+@media(max-width:289px){
+  .compact:has(.quick){padding-inline:2px;gap:1px}
+  .compact:has(.quick) :is(.back,.next){width:31px}
+  .compact .quick span{padding-inline:3px;font-size:12px}
+}
+@media(max-width:279px){
+  .compact .testing span{max-width:54px;padding-inline:2px;height:31px;display:grid;align-items:center;text-align:center;word-break:keep-all;line-height:15px;text-wrap:balance}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
