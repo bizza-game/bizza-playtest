@@ -83,7 +83,7 @@ function sampleChoice(game) {
         ? list.find(([id])=>id===level)?.[1] || '试关中'
         : caption(level,station,juice);
     const options=list.map(([level,name])=>`<option value="${level}"${level===start?' selected':''}>${caption(level)} · ${txt(name)}</option>`).join('');
-    const menu=`<label class="quick${start?' testing':''}"><span>${start?txt(badge(start)):'试关'} ▾</span>
+    const menu=`<label class="quick${start?' testing':''}"><span>${start?txt(badge(start)):'试关'}&nbsp;▾</span>
       <select aria-label="切换正常游玩和临时试关">
         <option value="0">正常游玩 · 保留进度</option>
         <optgroup label="直接试关 · 不保存进度">${options}</optgroup>
@@ -110,7 +110,7 @@ function sampleChoice(game) {
         pick.add(extra,0);
       }
       pick.value=String(current);
-      quick.querySelector('span').textContent=display+' ▾';
+      quick.querySelector('span').textContent=display+'\u00a0▾';
     }
   };
   return {menu,get address(){return address(current>0?current:start)},get originalOnly(){return current<0},note,start,sync,change:evt=>{

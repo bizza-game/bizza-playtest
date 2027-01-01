@@ -139,6 +139,6 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
   .compact .quick span{padding-inline:3px;font-size:12px}
 }
 @media(max-width:279px){
-  .compact .testing span{max-width:54px;padding-inline:2px;height:31px;display:grid;align-items:center;text-align:center;word-break:keep-all;line-height:15px;text-wrap:balance}
+  .compact .testing span{min-width:min-content;max-width:54px;padding-inline:2px;height:31px;display:grid;align-items:center;text-align:center;word-break:keep-all;line-height:15px;text-wrap:balance}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
