@@ -101,7 +101,7 @@ progress::-webkit-progress-bar{background:#484b72}progress::-webkit-progress-val
   .compact .how{gap:4px}
   .compact .quick span{padding:0 5px}
 }
-@media(max-width:385px){
+@media(max-width:449px){
   .compact .back,.compact .next{width:37px;gap:0;font-size:0;border-radius:11px;background:#ffffff0d}
   .compact .how strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 }
